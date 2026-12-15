@@ -30,7 +30,7 @@ Media de pasos aguantados en las 2 000 semillas de prueba (sin usar durante el e
 | Al azar | Elige una de las cuatro direcciones al azar | 34,3 |
 | Al farol más bajo | Avanza hacia el farol con menos aceite que no esté pisando | 235,7 |
 | Planificador | Prueba las 120 permutaciones de los cinco faroles (sin contar el viento) y sigue la que deja mayor margen mínimo; a empate, la más corta | 280,9 |
-| Red (Double DQN) | Elige la acción con mayor valor Q según la red entrenada | **264,3** |
+| Red (Double DQN) | Elige la acción con mayor valor Q según la red entrenada | **270,7** |
 
 La red supera a la regla de ir siempre al farol más bajo, pero no al planificador, que conoce las reglas del juego y calcula todas las rutas en cada paso. La red no las conoce: solo ha visto partidas.
 
@@ -48,7 +48,7 @@ El agente usa Double DQN implementado directamente sobre NumPy (`farolero/red.py
 
 ### Lo que no funcionó
 
-La primera versión, con dos capas de 128, se estancaba en torno a 245 pasos con cinco configuraciones distintas, y con la simetría y los objetivos de varios pasos seguía igual, también con capas de 256 y 128, cuando corté las pruebas, entre un tercio y tres cuartos del entrenamiento. Para saber si el límite era el algoritmo o la red, entrené dos redes a copiar al planificador: la de 128 se quedó en 266 pasos y la de 256 lo igualó (281). Cabía más estrategia en la red grande, así que pasé a 256 y doblé las actualizaciones por ciclo; con los dos cambios juntos la media subió.
+La primera versión, con dos capas de 128, se estancaba en torno a 245 pasos con cinco configuraciones distintas, y con la simetría y los objetivos de varios pasos seguía igual, también con capas de 256 y 128, cuando corté las pruebas, entre un tercio y tres cuartos del entrenamiento. Para saber si el límite era el algoritmo o la red, entrené dos redes a copiar al planificador: la de 128 se quedó en 266 pasos y la de 256 lo igualó (281). Cabía más estrategia en la red grande, así que pasé a 256 y doblé las actualizaciones por ciclo; con los dos cambios juntos la media subió a 264,3. Entrenar el doble, 40 millones de pasos, la dejó en 270,7.
 
 ## Cómo se mide
 
@@ -74,7 +74,7 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-**Entrenar** (20 millones de pasos por defecto; escribe `web/modelo.json`):
+**Entrenar** (40 millones de pasos por defecto, algo más de una hora en un portátil; escribe `web/modelo.json`):
 
 ```bash
 python -m farolero.entrenar
@@ -103,9 +103,9 @@ Luego abre `http://localhost:8000` en el navegador.
 
 ## Limitaciones
 
-- **Entrenamiento en CPU**: escribir la red en NumPy mantiene el código legible y sin dependencias, pero 20 millones de pasos tardan bastante en CPU y no escalan bien a redes grandes.
+- **Entrenamiento en CPU**: escribir la red en NumPy mantiene el código legible y sin dependencias, pero 40 millones de pasos tardan más de una hora en CPU y no escala bien a redes grandes.
 - **Tamaño fijo del tablero**: el vector de 18 entradas asume un tablero 7×7 con 5 faroles; cambiar cualquiera de los dos parámetros exige reentrenar desde cero.
-- **Una sola semilla**: la red publicada sale de un único entrenamiento, el mejor de varias configuraciones en validación. No he medido cuánto varía el resultado al repetirlo.
+- **Varía entre semillas**: con la configuración final hice dos entrenamientos, que dieron 270,7 y 265,0 pasos en prueba. La red publicada es la que iba mejor en validación; dos repeticiones no bastan para dar un margen de error.
 - **El planificador no es óptimo**: ignora el viento y que la capacidad baja durante la ruta. Es una referencia fuerte, no un techo.
 - **Tamaño de `web/modelo.json`**: guarda los pesos de seis etapas para poder compararlas en la web, unos 3,2 MB sin comprimir.
 

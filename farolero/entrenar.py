@@ -47,7 +47,7 @@ def transformar(obs, cual):
     return r
 
 
-def entrenar(total=20_000_000, n=256, lote=512, gamma=0.99, lr=5e-4, capas=(256, 256), adelante=3,
+def entrenar(total=40_000_000, n=256, lote=512, gamma=0.99, lr=5e-4, capas=(256, 256), adelante=3,
              memoria=1_000_000, por_ciclo=4, semilla=0, guardar_en=(), cada=500_000, ver=print):
     """Devuelve la red en los momentos `guardar_en`, la mejor en validación y la curva de aprendizaje.
 
@@ -123,7 +123,7 @@ def entrenar(total=20_000_000, n=256, lote=512, gamma=0.99, lr=5e-4, capas=(256,
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pasos", type=int, default=20_000_000)
+    ap.add_argument("--pasos", type=int, default=40_000_000)
     ap.add_argument("--semilla", type=int, default=0)
     ap.add_argument("--gamma", type=float, default=0.99)
     ap.add_argument("--capas", type=int, nargs="+", default=[256, 256])
