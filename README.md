@@ -1,5 +1,9 @@
 # Farolero
 
+[![Pruebas](https://github.com/FabricioCT-user/farolero/actions/workflows/pruebas.yml/badge.svg)](https://github.com/FabricioCT-user/farolero/actions/workflows/pruebas.yml)
+[![Versión](https://img.shields.io/github/v/release/FabricioCT-user/farolero?label=versi%C3%B3n)](https://github.com/FabricioCT-user/farolero/releases)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+
 Un juego de tablero de 7×7 y una red neuronal escrita desde cero en NumPy que aprende a jugarlo con Double DQN; la web reproduce exactamente las mismas partidas en JavaScript sin dependencias.
 
 [Demo en el navegador](https://fabricioct-user.github.io/farolero/)
@@ -93,6 +97,8 @@ pytest
 ruff check .
 ```
 
+Las pruebas de la web necesitan Firefox y las de paridad, Node; si faltan, en local se saltan. GitHub las pasa todas con cada cambio y solo publica la web si salen bien.
+
 **Abrir la web en local** (hace falta un servidor HTTP por los módulos ES y la carga de `modelo.json`):
 
 ```bash
@@ -138,11 +144,11 @@ tests/
   test_red.py       Gradiente contra diferencias finitas, exportación y Adam
   test_entrenar.py  Simetrías, separación de semillas y entrenamiento corto
   test_analisis.py  Lanza las pruebas de analisis.test.mjs en Node
+  test_web.py       La web en Firefox: jugar, perder, repasar, duelos y pantalla estrecha
   test_rivales.py   Orden de rendimiento entre rivales
   test_modelo.py    Formato y reproducibilidad de web/modelo.json
 .github/workflows/
-  pruebas.yml       Integración continua con ruff y pytest (Python 3.12 y Node 22)
-  web.yml           Publica web/ en GitHub Pages
+  pruebas.yml       Pruebas en Python 3.11 y 3.13; si pasan, publica web/ en GitHub Pages
 ```
 
 Licencia MIT ([LICENSE](LICENSE)).
