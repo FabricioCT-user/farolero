@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Farolero">
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="52%" r="52%">
+      <stop offset="0%" stop-color="#ffd97d" stop-opacity="0.78"/>
+      <stop offset="50%" stop-color="#e38820" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#081121" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vidrio" cx="50%" cy="46%" r="56%">
+      <stop offset="0%" stop-color="#fffbe6"/>
+      <stop offset="48%" stop-color="#ffc247"/>
+      <stop offset="100%" stop-color="#d46810"/>
+    </radialGradient>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d182d"/>
+      <stop offset="100%" stop-color="#060c18"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fondo nocturno redondeado para destacar en pestañas claras y oscuras -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#fondo)" stroke="#1b2d4c" stroke-width="2"/>
+
+  <!-- Halo cálido amplio -->
+  <circle cx="32" cy="34" r="28" fill="url(#halo)"/>
+
+  <!-- Anilla superior -->
+  <circle cx="32" cy="9.5" r="3.2" fill="none" stroke="#dfa243" stroke-width="2.6"/>
+
+  <!-- Tejadillo del farol -->
+  <path d="M16 21 L23 13 L41 13 L48 21 Z" fill="#0f1b30" stroke="#e4a442" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Cristal encendido, ancho para mantenerse legible a 16 px -->
+  <path d="M19 21 L45 21 L40 46 L24 46 Z" fill="url(#vidrio)" stroke="#0e192b" stroke-width="3.2" stroke-linejoin="round"/>
+
+  <!-- Llama interior -->
+  <path d="M32 25.5 C36 31 37 36 35.4 39.8 C34.3 42.2 29.7 42.2 28.6 39.8 C27 36 28 31 32 25.5 Z" fill="#fffef2"/>
+
+  <!-- Base del farol -->
+  <path d="M21 46 L43 46 L39 53 L25 53 Z" fill="#0f1b30" stroke="#e4a442" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

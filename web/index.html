@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es" style="background:#060a14">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farolero — Plaza nocturna y aprendizaje por refuerzo</title>
+  <meta name="description" content="Recorre una plaza nocturna manteniendo cinco faroles encendidos frente al viento. Double DQN desde cero en NumPy, ejecutado en el navegador sin dependencias.">
+  <meta property="og:title" content="Farolero — Plaza nocturna y aprendizaje por refuerzo">
+  <meta property="og:description" content="Cinco faroles contra la noche y el viento, jugado por una red Double DQN sin librerías.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:image" content="https://fabricioct-user.github.io/farolero/captura.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://fabricioct-user.github.io/farolero/captura.png">
+  <link rel="icon" type="image/svg+xml" href="icono.svg">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido-principal">Saltar al juego</a>
+
+  <header class="cabecera">
+    <div class="contenedor cabecera-interior">
+      <div class="marca">
+        <svg class="marca-icono" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+          <path d="M16 3v3M11 8h10l-1.5 14h-7L11 8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M9.5 8h13M10.5 22h11M13 22v4h6v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M16 11.5c1.7 2 2.4 3.4 2.4 4.8a2.4 2.4 0 1 1-4.8 0c0-1.4.7-2.8 2.4-4.8z" fill="#f4b95c"/>
+        </svg>
+        <h1>Farolero</h1>
+        <span class="etiqueta-noche" id="etiqueta-semilla">Noche de hoy</span>
+      </div>
+
+      <nav class="cabecera-enlaces" aria-label="Utilidades">
+        <button type="button" class="btn-util" id="btn-sonido" aria-pressed="false" title="Alternar sonido (M)">
+          <span class="punto-estado" aria-hidden="true"></span>
+          <span id="texto-sonido">Sonido apagado</span>
+        </button>
+        <a class="enlace-codigo" href="https://github.com/FabricioCT-user/farolero" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.56 9.56 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido-principal">
+    <p class="sr-only" id="estado-accesible" role="status" aria-live="polite"></p>
+
+    <div class="contenedor aviso-error" id="aviso-error" role="alert" hidden>
+      <p id="aviso-error-detalle">No se pudo cargar modelo.json. Puedes seguir jugando tú sin la red.</p>
+      <button type="button" class="btn-secundario" id="btn-reintentar">Reintentar</button>
+    </div>
+
+    <section class="escenario" id="escenario" data-modo="ver" aria-label="Juego">
+      <div class="escenario-reja">
+        <!-- Columna izquierda: controles esenciales -->
+        <aside class="columna-controles" aria-label="Controles">
+          <div class="bloque-control">
+            <div class="lista-modos" role="group" aria-label="Modo de juego">
+              <button type="button" class="btn-modo" data-modo="jugar" aria-pressed="false">Jugar</button>
+              <button type="button" class="btn-modo" data-modo="ver" aria-pressed="true">Mirar a la red</button>
+              <button type="button" class="btn-modo" data-modo="contra" aria-pressed="false">Contra la red</button>
+            </div>
+          </div>
+
+          <div class="bloque-control" id="grupo-velocidad">
+            <span class="control-titulo" id="etiqueta-velocidad">Velocidad</span>
+            <div class="lista-velocidades" role="group" aria-labelledby="etiqueta-velocidad">
+              <button type="button" class="btn-vel" data-velocidad="0" aria-pressed="false">Pausa</button>
+              <button type="button" class="btn-vel" data-velocidad="1" aria-pressed="true">×1</button>
+              <button type="button" class="btn-vel" data-velocidad="4" aria-pressed="false">×4</button>
+              <button type="button" class="btn-vel" data-velocidad="16" aria-pressed="false">×16</button>
+            </div>
+          </div>
+
+          <div class="bloque-control acciones-noche">
+            <button type="button" class="btn-sutil" id="btn-noche-hoy">La noche de hoy</button>
+            <button type="button" class="btn-sutil" id="btn-otra-noche" title="Cambiar a una noche aleatoria (N)">Otra noche</button>
+            <button type="button" class="btn-sutil" id="btn-reiniciar" title="Reiniciar esta noche (R)">Reiniciar</button>
+          </div>
+
+          <div class="controles-tactiles" id="controles-tactiles" hidden>
+            <div class="cruceta" role="group" aria-label="Mover al farolero">
+              <button type="button" class="btn-dir dir-arriba" data-dir="0" aria-label="Mover arriba">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 6l-6.5 6.5h4v5.5h5v-5.5h4z" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="btn-dir dir-izquierda" data-dir="3" aria-label="Mover a la izquierda">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 12l6.5-6.5v4h5.5v5h-5.5v4z" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="btn-dir dir-abajo" data-dir="2" aria-label="Mover abajo">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 18l6.5-6.5h-4V6h-5v5.5h-4z" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="btn-dir dir-derecha" data-dir="1" aria-label="Mover a la derecha">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 12l-6.5 6.5v-4H6v-5h5.5v-4z" fill="currentColor"/></svg>
+              </button>
+            </div>
+            <p class="ayuda-teclado" id="ayuda-teclado">Flechas, WASD o desliza. R reinicia, N otra noche.</p>
+          </div>
+          <p class="ayuda-teclado ayuda-ver" id="ayuda-ver">Espacio pausa · R reinicia · N otra noche · M sonido</p>
+        </aside>
+
+        <!-- Centro: La plaza manda -->
+        <div class="zona-plazas" id="zona-plazas">
+          <div class="panel-plaza panel-principal" id="panel-principal">
+            <div class="etiqueta-duelo" id="etiqueta-duelo-tu" hidden>
+              <span>Tú</span>
+              <span class="duelo-pasos" id="duelo-pasos-tu">0 pasos</span>
+            </div>
+
+            <div class="marco-canvas" id="marco-principal">
+              <canvas id="canvas-principal" tabindex="-1" aria-label="Plaza nocturna de Farolero"></canvas>
+
+              <!-- Portada breve sobre la plaza -->
+              <div class="capa-portada" id="portada" role="dialog" aria-labelledby="portada-titulo" aria-describedby="portada-texto">
+                <div class="portada-contenido">
+                  <h2 id="portada-titulo">Cinco faroles contra la noche</h2>
+                  <p id="portada-texto">Recorre la plaza rellenando los faroles antes de que el viento y las horas los apaguen.</p>
+                  <div class="portada-acciones">
+                    <button type="button" class="btn-primario" id="btn-portada-jugar">Jugar</button>
+                    <button type="button" class="btn-secundario" id="btn-portada-mirar">Mirar a la red</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Fin de partida en la plaza (se posiciona arriba o abajo para no tapar el farol apagado) -->
+              <div class="capa-fin" id="fin-partida" data-posicion="abajo" role="dialog" aria-labelledby="fin-titulo" hidden>
+                <div class="fin-contenido">
+                  <h2 id="fin-titulo">Se apagó un farol</h2>
+                  <p class="fin-datos" id="fin-resumen">0 pasos</p>
+                  <p class="fin-comparativa" id="fin-comparativa" hidden></p>
+                  <div class="fin-acciones">
+                    <button type="button" class="btn-primario" id="btn-fin-jugar">Jugar de nuevo</button>
+                    <button type="button" class="btn-secundario" id="btn-fin-repasar">Repasar</button>
+                    <button type="button" class="btn-secundario" id="btn-fin-compartir" hidden>Copiar resultado</button>
+                    <button type="button" class="btn-sutil" id="btn-fin-otra">Otra noche</button>
+                  </div>
+                  <div class="fin-copiar-manual" id="fin-copiar-manual" hidden>
+                    <label for="input-compartir">Copia este resultado:</label>
+                    <input type="text" id="input-compartir" readonly>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-plaza panel-red" id="panel-red" hidden>
+            <div class="etiqueta-duelo">
+              <span>La red</span>
+              <span class="duelo-pasos"><strong id="paso-red">0</strong> pasos · admite <span id="cap-red">40</span></span>
+            </div>
+            <div class="marco-canvas" id="marco-red">
+              <canvas id="canvas-red" aria-label="Plaza de la red neuronal"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Marcador grande y Repaso -->
+        <aside class="columna-marcador" aria-label="Marcador">
+          <div class="marcador-bloque" id="marcador-bloque">
+            <div class="marcador-sujeto" id="titulo-principal">La red</div>
+            <div class="marcador-cifra" id="paso-principal">0</div>
+            <div class="marcador-unidad">pasos aguantados</div>
+            <p class="frase-capacidad" id="frase-capacidad">Los faroles admiten 40</p>
+            <p class="dato-marca" id="bloque-marca">Mejor marca: <strong id="valor-marca-personal">—</strong></p>
+            <p class="evento-linea" id="evento-principal">La red recorre la plaza.</p>
+            <p class="evento-linea evento-red" id="evento-red" hidden></p>
+          </div>
+
+          <section class="panel-repaso" id="panel-repaso" aria-label="Repaso de la partida" hidden>
+            <div class="repaso-cabecera">
+              <h2>Repaso</h2>
+              <button type="button" class="btn-sutil" id="btn-cerrar-repaso">Volver</button>
+            </div>
+            <p class="repaso-estado" id="repaso-estado">Aceite de los cinco faroles durante la ronda.</p>
+            <svg id="grafica-aceites" viewBox="0 0 340 108" role="img" aria-label="Evolución del aceite de los cinco faroles"></svg>
+            <div class="repaso-momentos" id="lista-momentos"></div>
+          </section>
+        </aside>
+      </div>
+
+      <!-- Franja propia de la IA cerca de la plaza -->
+      <section class="franja-ia" id="franja-ia" aria-label="Pensamiento de la red">
+        <div class="ia-etapa">
+          <label class="ia-etapa-texto" for="selector-etapa">
+            <span>Entrenamiento</span>
+            <strong id="etapa-pasos">—</strong>
+            <span class="ia-media">media <strong id="etapa-media">—</strong></span>
+          </label>
+          <input type="range" id="selector-etapa" min="0" max="0" step="1" value="0" disabled>
+        </div>
+
+        <ul class="lista-q" id="lista-q-principal" aria-label="Valor estimado de cada movimiento">
+          <li data-accion="0"><span class="q-dir">Arriba</span><span class="q-barra-fondo"><span class="q-barra"></span></span><span class="q-num">—</span></li>
+          <li data-accion="1"><span class="q-dir">Derecha</span><span class="q-barra-fondo"><span class="q-barra"></span></span><span class="q-num">—</span></li>
+          <li data-accion="2"><span class="q-dir">Abajo</span><span class="q-barra-fondo"><span class="q-barra"></span></span><span class="q-num">—</span></li>
+          <li data-accion="3"><span class="q-dir">Izquierda</span><span class="q-barra-fondo"><span class="q-barra"></span></span><span class="q-num">—</span></li>
+        </ul>
+
+        <button type="button" class="btn-interruptor" id="btn-mapa-calor" role="switch" aria-checked="false" disabled>
+          <span class="interruptor-pista" aria-hidden="true"><span class="interruptor-punto"></span></span>
+          <span>Ver qué piensa</span>
+        </button>
+      </section>
+    </section>
+
+    <section class="contenedor seccion-analisis" id="analisis" aria-labelledby="titulo-curva">
+      <div class="analisis-bloque">
+        <h2 id="titulo-curva">Curva de aprendizaje</h2>
+        <p class="analisis-subtitulo" id="subtitulo-curva">Media de pasos aguantados durante el entrenamiento.</p>
+
+        <div class="contenedor-svg">
+          <svg id="grafica-curva" viewBox="0 0 640 275" role="img" aria-labelledby="titulo-curva desc-curva">
+            <desc id="desc-curva">Gráfica de la media de pasos aguantados según los pasos de entrenamiento de la red frente a las estrategias de referencia.</desc>
+          </svg>
+        </div>
+      </div>
+
+      <article class="explicacion" aria-label="Cómo funciona">
+        <h2>Cómo funciona</h2>
+        <p>En una plaza de siete por siete losas arden cinco faroles y el farolero parte del centro. Cada paso consume una unidad de aceite en los cinco; de vez en cuando, una racha de viento se lleva tres más a uno al azar. Al pisar un farol se rellena hasta el máximo permitido, que empieza en cuarenta y cae una unidad cada quince pasos, así que la noche termina ganando. Nadie llega al amanecer: se trata de aguantar lo más posible.</p>
+        <p>Antes de moverse, la red neuronal recibe dieciocho números: la distancia relativa y el aceite de los cinco faroles ordenados del más débil al más lleno, su propia posición y la capacidad vigente. Entrenada con Double DQN desde cero en NumPy, sin librerías de aprendizaje automático, solo recibe una señal negativa en el instante en que un farol se apaga, aprendiendo por sí sola a anticipar rutas seguras.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="pie-pagina">
+    <div class="contenedor pie-interior">
+      <span>Farolero · Double DQN sin dependencias, ejecutado en tu navegador.</span>
+      <a href="https://github.com/FabricioCT-user/farolero" target="_blank" rel="noopener noreferrer">Código en GitHub</a>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
