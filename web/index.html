@@ -61,8 +61,14 @@
             <div class="lista-modos" role="group" aria-label="Modo de juego">
               <button type="button" class="btn-modo" data-modo="jugar" aria-pressed="false">Jugar</button>
               <button type="button" class="btn-modo" data-modo="ver" aria-pressed="true">Mirar a la red</button>
-              <button type="button" class="btn-modo" data-modo="contra" aria-pressed="false">Contra la red</button>
+              <button type="button" class="btn-modo" data-modo="contra" aria-pressed="false">Duelo</button>
             </div>
+          </div>
+
+          <div class="bloque-control" id="grupo-rival" hidden>
+            <span class="control-titulo" id="etiqueta-rival">Rival</span>
+            <div class="lista-velocidades" id="lista-rivales" role="group" aria-labelledby="etiqueta-rival"></div>
+            <p class="ayuda-teclado" id="pista-rival"></p>
           </div>
 
           <div class="bloque-control" id="grupo-velocidad">
@@ -147,11 +153,11 @@
 
           <div class="panel-plaza panel-red" id="panel-red" hidden>
             <div class="etiqueta-duelo">
-              <span>La red</span>
+              <span id="nombre-rival">La red</span>
               <span class="duelo-pasos"><strong id="paso-red">0</strong> pasos · admite <span id="cap-red">40</span></span>
             </div>
             <div class="marco-canvas" id="marco-red">
-              <canvas id="canvas-red" aria-label="Plaza de la red neuronal"></canvas>
+              <canvas id="canvas-red" aria-label="Plaza del rival"></canvas>
             </div>
           </div>
         </div>
@@ -164,6 +170,11 @@
             <div class="marcador-unidad">pasos aguantados</div>
             <p class="frase-capacidad" id="frase-capacidad">Los faroles admiten 40</p>
             <p class="dato-marca" id="bloque-marca">Mejor marca: <strong id="valor-marca-personal">—</strong></p>
+            <div class="clasificacion" id="clasificacion" hidden>
+              <h2>Esta misma noche</h2>
+              <ol id="lista-clasificacion"></ol>
+              <p id="racha-diaria" hidden></p>
+            </div>
             <p class="evento-linea" id="evento-principal">La red recorre la plaza.</p>
             <p class="evento-linea evento-red" id="evento-red" hidden></p>
           </div>

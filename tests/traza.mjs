@@ -1,5 +1,6 @@
 import { Farolero } from "../web/juego.js";
 import { decidir, valores } from "../web/red.js";
+import { jugarNoche, masBajo, planificador } from "../web/rivales.js";
 
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
@@ -30,4 +31,6 @@ const red = (entrada.red ?? []).map(({ capas, entradas }) =>
   entradas.map((x) => ({ valores: valores(capas, x), movimiento: decidir(capas, x) })),
 );
 
-process.stdout.write(JSON.stringify({ trazas, red }));
+const rivales = (entrada.rivales ?? []).map((s) => [jugarNoche(s, masBajo), jugarNoche(s, planificador)]);
+
+process.stdout.write(JSON.stringify({ trazas, red, rivales }));

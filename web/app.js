@@ -2,9 +2,12 @@ import { ACEITE_INICIAL, ENFRIA_CADA, Farolero, MAX_PASOS } from './juego.js';
 import { decidir, valores } from './red.js';
 import { VistaPlaza, movimientoReducido } from './vista.js';
 import { analizar, mapaDeValor, numeroDeNoche, semillaDelDia, textoCompartir } from './analisis.js';
+import { RIVALES, jugarNoche } from './rivales.js';
 import { Sonido } from './sonido.js';
 
 const CLAVE_MARCA = 'farolero_mejor_marca';
+const CLAVE_RIVAL = 'farolero_rival';
+const CLAVE_DIARIO = 'farolero_diario';
 const NOMBRES_DIR = ['Arriba', 'Derecha', 'Abajo', 'Izquierda'];
 const FRASES_ELEGIDA = ['subiste', 'fuiste a la derecha', 'bajaste', 'fuiste a la izquierda'];
 const FRASES_MEJOR = ['habría subido', 'habría ido a la derecha', 'habría bajado', 'habría ido a la izquierda'];
@@ -40,6 +43,14 @@ const dom = {
   controlesTactiles: document.getElementById('controles-tactiles'),
   btnsDir: [...document.querySelectorAll('.btn-dir')],
   ayudaVer: document.getElementById('ayuda-ver'),
+  grupoRival: document.getElementById('grupo-rival'),
+  listaRivales: document.getElementById('lista-rivales'),
+  pistaRival: document.getElementById('pista-rival'),
+  nombreRival: document.getElementById('nombre-rival'),
+  franjaIA: document.getElementById('franja-ia'),
+  clasificacion: document.getElementById('clasificacion'),
+  listaClasificacion: document.getElementById('lista-clasificacion'),
+  rachaDiaria: document.getElementById('racha-diaria'),
 
   panelPrincipal: document.getElementById('panel-principal'),
   etiquetaDueloTu: document.getElementById('etiqueta-duelo-tu'),
@@ -96,6 +107,8 @@ const estado = {
   modelo: null,
   etapaIdx: 0,
   modo: 'ver',
+  rival: RIVALES.find((r) => r.id === leer(CLAVE_RIVAL)) || RIVALES[0],
+  estrategiaRival: null,
   velocidad: 1,
   velocidadPrevia: 1,
   semilla: 1,
@@ -122,26 +135,48 @@ const estado = {
   cacheRedSemilla: new Map(),
 };
 
-function leerMejorMarca() {
+function leer(clave) {
   try {
-    const raw = window.localStorage.getItem(CLAVE_MARCA);
-    if (!raw) return 0;
-    const n = Number(raw);
-    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    return window.localStorage.getItem(clave);
   } catch {
-    return 0;
+    return null;
   }
+}
+
+function guardar(clave, valor) {
+  try {
+    window.localStorage.setItem(clave, valor);
+  } catch {
+    // Almacenamiento bloqueado o sin cuota.
+  }
+}
+
+/** Apunta la mejor marca de la noche de hoy y devuelve cuántos días seguidos lleva jugando. */
+function apuntarEnDiario(pasos) {
+  let diario = {};
+  try {
+    diario = JSON.parse(leer(CLAVE_DIARIO)) || {};
+  } catch {
+    // Dato estropeado: se empieza de cero.
+  }
+  const hoy = numeroDeNoche();
+  diario[hoy] = Math.max(diario[hoy] || 0, pasos);
+  guardar(CLAVE_DIARIO, JSON.stringify(diario));
+  let racha = 0;
+  while (diario[hoy - racha]) racha++;
+  return { mejorHoy: diario[hoy], racha };
+}
+
+function leerMejorMarca() {
+  const n = Number(leer(CLAVE_MARCA));
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
 function guardarMejorMarca(pasos) {
   if (pasos <= estado.mejorMarca) return false;
   estado.mejorMarca = pasos;
   actualizarMarcaEnDom();
-  try {
-    window.localStorage.setItem(CLAVE_MARCA, String(pasos));
-  } catch {
-    // Almacenamiento bloqueado o sin cuota.
-  }
+  guardar(CLAVE_MARCA, String(pasos));
   return true;
 }
 
@@ -218,6 +253,49 @@ function etapaReferencia() {
   return estado.modelo.etapas[estado.modelo.etapas.length - 1];
 }
 
+/** Movimiento que hace el rival elegido; la red usa la etapa de entrenamiento seleccionada. */
+function accionRival(partida) {
+  return estado.estrategiaRival ? estado.estrategiaRival(partida) : evaluarRed(partida).accion;
+}
+
+/** Lo que aguanta cada rival esta misma noche, contigo en medio, de menos a más. */
+function clasificar(pasos) {
+  const filas = RIVALES
+    .map((r) => ({
+      nombre: r.nombre,
+      pasos: r.crear ? jugarNoche(estado.semilla, r.crear(estado.semilla)) : simularRedEnSemilla(estado.semilla),
+    }))
+    .filter((f) => f.pasos !== null);
+  // Empatar con un rival cuenta como alcanzarlo
+  return [...filas, { nombre: 'Tú', pasos, tu: true }].sort((a, b) => b.pasos - a.pasos || (a.tu ? -1 : b.tu ? 1 : 0));
+}
+
+function mostrarClasificacion(filas) {
+  const maximo = Math.max(...filas.map((f) => f.pasos));
+  dom.listaClasificacion.replaceChildren(...filas.map((f) => {
+    const li = document.createElement('li');
+    li.classList.toggle('tu', Boolean(f.tu));
+    const nombre = document.createElement('span');
+    nombre.textContent = f.nombre;
+    const barra = document.createElement('span');
+    barra.className = 'clasificacion-barra';
+    barra.style.setProperty('--parte', f.pasos / maximo);
+    const cifra = document.createElement('strong');
+    cifra.textContent = fmtEntero.format(f.pasos);
+    li.append(nombre, barra, cifra);
+    return li;
+  }));
+  dom.clasificacion.hidden = false;
+}
+
+function fraseClasificacion(filas) {
+  const puesto = filas.findIndex((f) => f.tu);
+  if (puesto === 0) return 'Nadie ha aguantado tanto como tú esta noche.';
+  const siguiente = filas[puesto - 1];
+  const faltan = siguiente.pasos - filas[puesto].pasos;
+  return `${siguiente.nombre} aguantó ${fmtEntero.format(siguiente.pasos)}: te ${faltan === 1 ? 'ha faltado 1 paso' : `han faltado ${fmtEntero.format(faltan)} pasos`}.`;
+}
+
 function simularRedEnSemilla(semilla, etapa = etapaReferencia()) {
   if (!etapa) return null;
   const clave = `${semilla}:${estado.modelo.etapas.indexOf(etapa)}`;
@@ -268,7 +346,8 @@ function renderizarValoresQ(q, elegido) {
 
 function actualizarMapaCalor() {
   const etapa = etapaActual();
-  if (!estado.mostrarMapaCalor || !etapa) {
+  const otroRival = estado.modo === 'contra' && estado.rival.id !== 'red' && !estado.enRepaso;
+  if (!estado.mostrarMapaCalor || !etapa || otroRival) {
     estado.vistaPrincipal.mostrarValores?.(null);
     estado.vistaRed.mostrarValores?.(null);
     return;
@@ -312,6 +391,7 @@ function actualizarFranjaIA() {
   actualizarMapaCalor();
 }
 
+const minuscula = (texto) => texto.charAt(0).toLowerCase() + texto.slice(1);
 const mayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 function describirEvento(partida, info, sujeto = '') {
@@ -379,6 +459,9 @@ function aplicarLayoutModo() {
   dom.etiquetaDueloTu.hidden = modo !== 'contra';
   dom.controlesTactiles.hidden = modo === 'ver';
   dom.eventoRed.hidden = modo !== 'contra';
+  dom.grupoRival.hidden = modo !== 'contra';
+  dom.franjaIA.hidden = modo === 'contra' && estado.rival.id !== 'red';
+  actualizarRivales();
 
   if (modo === 'ver') {
     dom.tituloPrincipal.textContent = 'La red';
@@ -403,7 +486,21 @@ function aplicarLayoutModo() {
   });
 }
 
+function actualizarRivales() {
+  for (const b of dom.listaRivales.children) b.setAttribute('aria-pressed', String(b.dataset.rival === estado.rival.id));
+  dom.pistaRival.textContent = estado.rival.pista;
+  dom.nombreRival.textContent = estado.rival.nombre;
+}
+
+function elegirRival(rival) {
+  estado.rival = rival;
+  guardar(CLAVE_RIVAL, rival.id);
+  aplicarLayoutModo();
+  reiniciarPartida({ mensajeAnuncio: `Rival: ${rival.nombre}.` });
+}
+
 function ocultarFinYRepaso() {
+  dom.clasificacion.hidden = true;
   estado.enRepaso = false;
   estado.analisisActual = null;
   estado.pasoRepaso = -1;
@@ -438,7 +535,8 @@ function reiniciarPartida({ mensajeAnuncio = '' } = {}) {
     estado.partidaRed = new Farolero(estado.semilla);
     estado.vistaRed.reiniciar(estado.partidaRed);
     dom.eventoPrincipal.textContent = 'Tu turno: mueve un paso.';
-    dom.eventoRed.textContent = 'La red espera tu primer paso.';
+    estado.estrategiaRival = estado.rival.crear?.(estado.semilla) ?? null;
+    dom.eventoRed.textContent = '';
   } else if (estado.modo === 'ver') {
     estado.partidaRed = null;
     dom.eventoPrincipal.textContent = estado.modelo
@@ -471,7 +569,7 @@ function mostrarFinPartida() {
     dom.finTitulo.textContent = `Se apagó el farol ${apagado + 1}`;
   } else {
     dom.finPartida.dataset.posicion = 'abajo';
-    dom.finTitulo.textContent = 'Amanecer alcanzado';
+    dom.finTitulo.textContent = 'La noche no pudo contigo';
   }
 
   const textoMarca = esNuevoRecord
@@ -479,22 +577,28 @@ function mostrarFinPartida() {
     : `Mejor marca: ${fmtEntero.format(estado.mejorMarca)}`;
   dom.finResumen.textContent = `${fmtEntero.format(p.paso)} pasos · ${textoMarca}`;
 
-  let pasosRed = null;
-  if (estado.modo === 'contra' && estado.partidaRed) {
-    if (estado.partidaRed.fin) {
-      pasosRed = estado.partidaRed.paso;
-      dom.finComparativa.hidden = false;
-      dom.finComparativa.textContent = `La red aguantó ${fmtEntero.format(pasosRed)} pasos en esta noche.`;
-    } else {
-      dom.finComparativa.hidden = false;
-      dom.finComparativa.textContent = `La red sigue en ronda (${fmtEntero.format(estado.partidaRed.paso)} pasos)…`;
-    }
-  } else if (estado.modelo) {
-    pasosRed = simularRedEnSemilla(estado.semilla, etapaReferencia());
-    dom.finComparativa.hidden = false;
-    dom.finComparativa.textContent = `La red aguantó ${fmtEntero.format(pasosRed)} pasos en esta noche.`;
+  dom.finComparativa.hidden = false;
+  const r = estado.partidaRed;
+  if (estado.modo === 'contra' && !r.fin) {
+    dom.finComparativa.textContent = `${estado.rival.nombre} sigue en pie…`;
   } else {
-    dom.finComparativa.hidden = true;
+    const filas = clasificar(p.paso);
+    mostrarClasificacion(filas);
+    if (estado.modo === 'contra') {
+      const ventaja = p.paso - r.paso;
+      dom.finComparativa.textContent = ventaja > 0
+        ? `Has ganado a ${minuscula(estado.rival.nombre)} por ${fmtEntero.format(ventaja)}.`
+        : ventaja === 0 ? `Empate con ${minuscula(estado.rival.nombre)}.`
+          : `Gana ${minuscula(estado.rival.nombre)}, con ${fmtEntero.format(r.paso)}.`;
+    } else {
+      dom.finComparativa.textContent = fraseClasificacion(filas);
+    }
+  }
+
+  dom.rachaDiaria.hidden = !esNocheDeHoy();
+  if (esNocheDeHoy()) {
+    const { mejorHoy, racha } = apuntarEnDiario(p.paso);
+    dom.rachaDiaria.textContent = `Tu mejor marca de hoy: ${fmtEntero.format(mejorHoy)}${racha > 1 ? `. Llevas ${racha} noches seguidas` : ''}.`;
   }
 
   const puedeRepasar = Boolean(etapaActual() && estado.acciones.length > 0);
@@ -528,7 +632,7 @@ function gestionarFinDePartida() {
     return;
   }
 
-  // Modo Contra la red
+  // Modo duelo
   const r = estado.partidaRed;
   if (p.fin && !estado.finMostradoPrincipal) {
     estado.finMostradoPrincipal = true;
@@ -541,8 +645,8 @@ function gestionarFinDePartida() {
     actualizarVisibilidadVelocidad();
     mostrarFinPartida();
     anunciar(r.fin
-      ? `Fin: tú ${fmtEntero.format(p.paso)} pasos, la red ${fmtEntero.format(r.paso)}.`
-      : `Perdiste en el paso ${fmtEntero.format(p.paso)}. La red sigue hasta acabar.`);
+      ? `Fin: tú ${fmtEntero.format(p.paso)} pasos, ${minuscula(estado.rival.nombre)} ${fmtEntero.format(r.paso)}.`
+      : `Perdiste en el paso ${fmtEntero.format(p.paso)}. ${estado.rival.nombre} sigue hasta acabar.`);
   }
 
   if (r.fin && !estado.anunciadoFinRed) {
@@ -550,9 +654,9 @@ function gestionarFinDePartida() {
     actualizarVisibilidadVelocidad();
     if (p.fin && !estado.enRepaso) {
       mostrarFinPartida();
-      anunciar(`La red terminó en el paso ${fmtEntero.format(r.paso)}.`);
+      anunciar(`${estado.rival.nombre} terminó en el paso ${fmtEntero.format(r.paso)}.`);
     } else if (!p.fin) {
-      anunciar(`La red terminó en el paso ${fmtEntero.format(r.paso)}. Tú sigues en pie.`);
+      anunciar(`${estado.rival.nombre} terminó en el paso ${fmtEntero.format(r.paso)}. Tú sigues en pie.`);
     }
   }
 }
@@ -716,9 +820,7 @@ function cerrarRepaso() {
 async function copiarResultadoHoy() {
   const p = estado.partidaPrincipal;
   if (!p || !p.fin) return;
-  const pasosRed = estado.modo === 'contra' && estado.partidaRed?.fin
-    ? estado.partidaRed.paso
-    : (simularRedEnSemilla(estado.semilla, etapaReferencia()) ?? 0);
+  const pasosRed = simularRedEnSemilla(estado.semilla) ?? 0;
 
   const texto = textoCompartir({
     numero: numeroDeNoche(),
@@ -748,9 +850,14 @@ async function copiarResultadoHoy() {
   anunciar('Copia el resultado desde el cuadro de texto.');
 }
 
+/** La red necesita modelo.json; los demás rivales, no. */
+function puedeMover() {
+  return Boolean(estado.modelo || (estado.modo === 'contra' && estado.estrategiaRival));
+}
+
 function avanzarPasoRed(partida, vista, eventoEl, ahora, conAudio = true) {
-  if (!partida || partida.fin || !estado.modelo) return;
-  const { accion } = evaluarRed(partida);
+  if (!partida || partida.fin || !puedeMover()) return;
+  const accion = estado.modo === 'contra' ? accionRival(partida) : evaluarRed(partida).accion;
   const info = partida.avanzar(accion);
   const duracion = DURACION_ANIM[estado.velocidad] ?? 135;
   vista.registrarPaso(partida, info, duracion, ahora);
@@ -780,7 +887,7 @@ function ejecutarMovimientoHumano(accion, ahora = performance.now()) {
     guardarMejorMarca(p.paso);
   }
 
-  if (estado.modo === 'contra' && estado.partidaRed && !estado.partidaRed.fin && estado.modelo) {
+  if (estado.modo === 'contra' && estado.partidaRed && !estado.partidaRed.fin) {
     avanzarPasoRed(estado.partidaRed, estado.vistaRed, dom.eventoRed, ahora, false);
   }
 
@@ -818,7 +925,7 @@ function bucle(ahora) {
 
   const intervalo = INTERVALO_VELOCIDAD[estado.velocidad] || 0;
   const debeAvanzarAuto =
-    estado.modelo &&
+    puedeMover() &&
     intervalo > 0 &&
     !estado.enRepaso &&
     ((estado.modo === 'ver' && estado.partidaPrincipal && !estado.partidaPrincipal.fin) ||
@@ -866,7 +973,7 @@ function cambiarModo(nuevoModo) {
   estado.modo = nuevoModo;
   aplicarLayoutModo();
   if (cambio) {
-    const nombres = { ver: 'Mirar a la red', jugar: 'Jugar', contra: 'Contra la red' };
+    const nombres = { ver: 'Mirar a la red', jugar: 'Jugar', contra: 'Duelo' };
     reiniciarPartida({ mensajeAnuncio: `Modo: ${nombres[nuevoModo]}.` });
   }
 }
@@ -1131,6 +1238,17 @@ function enlazarEventos() {
       actualizarControles();
     });
   });
+
+  dom.listaRivales.append(...RIVALES.map((r) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-vel';
+    b.dataset.rival = r.id;
+    b.textContent = mayuscula(r.nombre.slice(3));
+    b.addEventListener('click', () => elegirRival(r));
+    return b;
+  }));
+  actualizarRivales();
 
   dom.btnNocheHoy.addEventListener('click', () => {
     cerrarPortada();

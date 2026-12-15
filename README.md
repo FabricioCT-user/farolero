@@ -4,9 +4,9 @@ Un juego de tablero de 7×7 y una red neuronal escrita desde cero en NumPy que a
 
 [Demo en el navegador](https://fabricioct-user.github.io/farolero/)
 
-[![La red jugando una noche](web/captura.png)](https://fabricioct-user.github.io/farolero/)
+[![La red jugando una noche](docs/partida.webp)](https://fabricioct-user.github.io/farolero/)
 
-En la web puedes jugar tú, mirar a la red o competir contra ella en la misma noche. Al perder, el repaso enseña las jugadas que más costaron según la red y qué habría hecho ella.
+En la web puedes jugar, mirar a la red o batirte en duelo con cuatro rivales, del novato al maestro. Todos juegan la misma noche que tú, y al acabar ves cuánto aguantó cada uno y las jugadas que más te costaron según la red. Cada día hay una noche nueva, igual para todo el mundo.
 
 ## Las reglas
 
@@ -62,7 +62,7 @@ La primera versión, con dos capas de 128, se estancaba en torno a 245 pasos con
 
 `farolero/juego.py` y `web/juego.js` implementan el mismo generador pseudoaleatorio (`mulberry32` en 32 bits sin signo), el mismo reparto inicial de faroles (Fisher-Yates parcial) y ordenación estable al construir la observación. Por eso una misma semilla produce la misma plaza, las mismas rachas de viento y el mismo vector de 18 números en ambos lenguajes. Del mismo modo, `web/red.js` ejecuta el mismo paso hacia adelante con los pesos exportados en `web/modelo.json`.
 
-Esto se comprueba en `tests/test_paridad.py`: genera trazas en Python para al menos 40 semillas (incluidas `0`, `1`, `2^31` y `2^32 - 1`) con jugadas aleatorias y partidas completas del planificador, las ejecuta en Node mediante `tests/traza.mjs` y verifica igualdad exacta en todos los enteros (`pos`, `aceite`, `faroles`, `paso`, `fin`) y tolerancia `1e-6` en las observaciones. También compara las salidas de `farolero/red.py` y `web/red.js` sobre todas las etapas de `web/modelo.json` (tolerancia `1e-3` por la diferencia entre `float32` y `float64`) exigiendo que elijan el mismo movimiento.
+Esto se comprueba en `tests/test_paridad.py`: genera trazas en Python para al menos 40 semillas (incluidas `0`, `1`, `2^31` y `2^32 - 1`) con jugadas aleatorias y partidas completas del planificador, las ejecuta en Node mediante `tests/traza.mjs` y verifica igualdad exacta en todos los enteros (`pos`, `aceite`, `faroles`, `paso`, `fin`) y tolerancia `1e-6` en las observaciones. También compara las salidas de `farolero/red.py` y `web/red.js` sobre todas las etapas de `web/modelo.json` (tolerancia `1e-3` por la diferencia entre `float32` y `float64`) exigiendo que elijan el mismo movimiento, y comprueba que el aprendiz (al farol más bajo) y el maestro (planificador) aguantan los mismos pasos en los dos lenguajes en 301 noches.
 
 ## Cómo ejecutarlo
 
@@ -122,13 +122,14 @@ web/
   estilo.css        Estilos
   app.js            Modos de juego, controles, repaso y curva de aprendizaje
   vista.js          Faroles, farolero, partículas y mapa de valores en canvas
+  rivales.js        Rivales del duelo, con las mismas estrategias que en Python
   luz.js            Suelo de adoquines iluminado con WebGL2
   sonido.js         Sonido sintetizado con Web Audio
   analisis.js       Repaso de la partida, mapa de valores y noche del día
   juego.js          Reglas y mulberry32 idénticos a Python
   red.js            Inferencia de la red en el navegador
   modelo.json       Curva de validación, medias de rivales y pesos por etapa
-  captura.png       Imagen para redes y README
+  captura.png       Imagen al compartir el enlace
   icono.svg         Icono del farol
 tests/
   test_juego.py     Reglas, bordes, enfriamiento y determinismo por semilla

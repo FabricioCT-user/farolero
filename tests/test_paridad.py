@@ -9,7 +9,7 @@ import pytest
 
 from farolero.juego import Farolero
 from farolero.red import Red
-from farolero.rivales import planificador
+from farolero.rivales import evaluar, mas_bajo, planificador
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -131,3 +131,10 @@ def test_paridad_red_python_y_js():
             assert res_js["movimiento"] == int(mov_py[k]), (
                 f"movimiento distinto en etapa {idx_etapa}, muestra {k}"
             )
+
+
+def test_paridad_rivales_python_y_js():
+    semillas = [0, 2**32 - 1, *range(1, 300)]
+    en_js = np.array(_ejecutar_node({"rivales": semillas})["rivales"])
+    np.testing.assert_array_equal(en_js[:, 0], evaluar(mas_bajo, semillas))
+    np.testing.assert_array_equal(en_js[:, 1], evaluar(planificador, semillas))

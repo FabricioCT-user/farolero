@@ -647,6 +647,62 @@ button {
   margin-top: 0.2rem;
 }
 
+/* Lo que aguantó cada uno en la misma noche */
+.clasificacion {
+  width: 100%;
+  margin-top: 1.2rem;
+}
+
+.clasificacion h2 {
+  margin: 0 0 0.4rem;
+  font-family: var(--fuente-serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.clasificacion ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.clasificacion li {
+  display: grid;
+  grid-template-columns: 5.6rem 1fr 2.4rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.16rem 0;
+  font-size: 0.9rem;
+  color: var(--texto-sec);
+}
+
+.clasificacion li strong {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.clasificacion-barra {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--texto-tenue), var(--texto-tenue)) left / calc(var(--parte) * 100%) 100% no-repeat,
+    rgba(148, 173, 214, 0.12);
+}
+
+.clasificacion li.tu {
+  color: var(--ambar-claro);
+}
+
+.clasificacion li.tu .clasificacion-barra {
+  background-image: linear-gradient(var(--ambar), var(--ambar));
+}
+
+.clasificacion p {
+  margin: 0.5rem 0 0;
+  font-size: 0.86rem;
+  color: var(--texto-sec);
+}
+
 /* Repaso en columna derecha */
 .panel-repaso {
   display: flex;
@@ -1000,6 +1056,16 @@ button {
     display: none;
   }
 
+  #grupo-rival {
+    order: 0;
+    align-items: center;
+    text-align: center;
+  }
+
+  #grupo-rival .control-titulo {
+    display: none;
+  }
+
   #grupo-velocidad {
     order: 2;
     flex-direction: row;
@@ -1121,7 +1187,7 @@ button {
   }
 
   .escenario[data-modo="contra"] .zona-plazas {
-    --lado-plaza: clamp(250px, calc(100svh - 430px), calc(100vw - 1.5rem));
+    --lado-plaza: clamp(250px, calc(100svh - 500px), calc(100vw - 1.5rem));
   }
 
   .escenario[data-modo="contra"] #marco-red {
@@ -1188,4 +1254,9 @@ button {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* Al acabar, el panel sobre la plaza ya cuenta lo que ha pasado */
+.clasificacion:not([hidden]) ~ .evento-linea {
+  display: none;
 }
